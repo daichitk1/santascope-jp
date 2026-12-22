@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f4f0e4"><link rel="icon" href="data:,">
+<title>20時の呼び鈴 ｜ 雪見町のサンタ・音楽室</title>
+<style>
+:root{--paper:#f5f2e9;--ink:#142f39;--sea:#116662;--orange:#c13b26;--line:#c7cdc3}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:500 16px/1.6 "Hiragino Sans","Yu Gothic","Noto Sans CJK JP",sans-serif}
+main{width:min(1080px,92vw);margin:auto;padding:0 0 32px}
+header,footer,.spread,.meta,.mode,.playback,.detail,.sectionTitle,.brand{display:flex;align-items:center;justify-content:space-between}
+header{padding:21px 0 16px;border-bottom:2px solid var(--ink)}
+.brand{gap:11px;font-weight:850;letter-spacing:.085em;font-size:17px}
+.brand svg{width:32px;height:32px}
+.en,.tag,.smalltime{font:700 12px/1.2 ui-monospace,Menlo,monospace;letter-spacing:.13em;text-transform:uppercase}
+.tag{color:var(--orange);font-weight:700}
+.spread{align-items:center;gap:clamp(24px,5vw,70px);margin:37px 0}
+.art{width:43%;flex:none;display:block;box-shadow:0 15px 29px #132f361a,0 2px 3px #132f3624}
+.player{flex:1;min-width:0}
+h1,h2,p{margin:0}
+h1{font-size:clamp(36px,4.4vw,56px);letter-spacing:.02em;line-height:1.2;margin:9px 0 13px;font-weight:900}
+p{line-height:1.85;text-wrap:pretty}
+.player>p{max-width:32em;color:#314748}
+.meta{margin:20px 0 6px;font-weight:700;font-size:14px;color:var(--sea);gap:6px;font-variant-numeric:tabular-nums}
+.meta span:last-child{font:700 14px ui-monospace,monospace}
+button{color:inherit;border:0;background:none;padding:0;font:inherit;cursor:pointer;transition:background .14s,color .14s}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #b64724;outline-offset:4px}
+.playback{gap:15px;justify-content:flex-start}
+#play{width:58px;height:58px;border-radius:50%;background:var(--orange);color:var(--paper);flex:none;display:grid;place-items:center}
+#play svg{width:25px;height:25px;fill:currentColor}
+#play:hover{background:#ad2f1b}
+#play[aria-pressed=true] #tri,#play[aria-pressed=false] #square{display:none}
+#steps{display:flex;justify-content:space-between;gap:3px;flex:1;min-width:0}
+#steps button{border-top:4px solid #a6b8af;flex:1;min-width:0;text-align:left;padding-top:7px;font-weight:800;font-size:14px;letter-spacing:.02em}
+#steps button.current,#steps button:hover{color:var(--orange);border-color:currentColor}
+#steps button span{display:block;font:600 12px ui-monospace,Monaco,monospace;margin-bottom:4px}
+.detail{align-items:baseline;gap:9px;margin-top:12px;line-height:1.6;font-size:14px;min-height:48px;color:#48615c}
+#chord{font:700 17px ui-monospace,monospace;min-width:80px;color:var(--sea);text-align:right}
+.mode{gap:10px;justify-content:flex-start;flex-wrap:wrap;margin-top:13px}
+.mode>div{display:inline-flex;border:1px solid var(--ink);border-radius:4px;overflow:hidden}
+.mode button{padding:8px 13px;font-weight:700;font-size:14px}
+.mode button+button{border-left:1px solid var(--ink)}
+.mode button[aria-pressed=true],.mode button:hover{background:var(--ink);color:var(--paper)}
+.mode label{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700}
+input{width:84px;accent-color:var(--sea)}
+.samples{border-block:2px solid var(--ink);padding:22px 0 28px}
+.sectionTitle{align-items:baseline;margin-bottom:17px;gap:10px;flex-wrap:wrap}
+h2{font-size:23px;font-weight:850;letter-spacing:.025em}
+.sectionTitle p{font-size:14px;color:#445b57}
+#pads{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+#pads button{text-align:left;padding:13px 14px 14px;background:#fffdf7;border-radius:7px;border:1px solid #c5c9be;box-shadow:0 3px 0 #bec6bb;min-width:0}
+#pads button:hover{border-color:#648b7d}
+#pads b{display:block;font-size:16px;margin:2px 0 4px;white-space:nowrap}
+#pads small{color:#42625c;font-size:13px;line-height:1.42;display:block}
+#pads .mark{display:flex;align-items:center;gap:3px;height:33px}
+.mark i{display:block;width:6px;height:6px;border-radius:50%;background:var(--orange)}
+#pads button.on,#pads button:active{background:#d7eadc;box-shadow:0 0 0 #b9bcaf;transform:translateY(3px)}
+#pads button.on .mark i{background:var(--sea)}
+.notes{display:grid;grid-template-columns:repeat(3,1fr);gap:34px;padding:26px 0 34px}
+.notes h3{font-size:17px;letter-spacing:.03em;margin:0 0 6px;color:var(--sea)}
+.notes p{font-size:15px;color:#3a5151}
+footer{border-top:1px solid var(--line);padding-top:18px;font-size:13px;font-weight:600}
+a{color:var(--sea)}
+[hidden]{display:none!important}
+@media(max-width:900px){
+ .art{width:39%}
+ #pads{grid-template-columns:repeat(3,1fr)}
+ .mode label{margin-left:0}
+ .spread{margin:26px 0}
+ .notes{gap:16px}
+}
+@media(max-width:720px){
+ main{width:89vw}
+ header{padding:16px 0 12px}
+ .brand{font-size:15px;letter-spacing:.045em}
+ .brand svg{width:26px;height:26px}
+ header .en{font-size:10px;letter-spacing:.04em}
+ .spread{display:block}
+ .art{width:min(100%,355px);margin:0 auto 25px}
+ .player>p{font-size:15px}
+ .playback{gap:10px}
+ #play{width:46px;height:46px}
+ #steps button{font-size:13px;letter-spacing:0}
+ #steps button span{font-size:11px}
+ .meta{font-size:13px}
+ .mode{justify-content:space-between}
+ .mode button{padding:7px 10px}
+ .detail{font-size:14px}
+ .sectionTitle{gap:3px}
+ #pads{grid-template-columns:repeat(2,1fr)}
+ .notes{grid-template-columns:1fr;gap:20px}
+ footer .en{font-size:10px}
+}
+
+.direct{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;line-height:1.45;margin-top:17px;color:#395651}
+.direct a{flex:none;text-underline-offset:4px;font-weight:700}
+</style>
+</head><body><main>
+<header><div class="brand"><svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#c43e29"/><path d="M7 17h26m-26-6h26m-13 6v14" stroke="#fff8ec" stroke-width="4"/></svg>雪見町配達所　音楽室</div><span class="en">Yukimicho Records</span></header>
+<section class="spread">
+<svg class="art" viewBox="0 0 520 520" role="img" aria-label="月夜の雪見町。電線から大きな朱色の呼び鈴が下がり、商店街の窓に明かりがともる。" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<pattern id="windows" width="39" height="33" patternUnits="userSpaceOnUse"><rect width="39" height="33" fill="#233f51"/><path fill="#ffc979" d="M7 5h10v17H7zM21 5h10v17H21z"/></pattern>
+<pattern id="slats" width="13" height="16" patternUnits="userSpaceOnUse"><path d="M3 0v16" stroke="#142b38" stroke-width="5"/></pattern>
+<pattern id="snow" width="91" height="75" patternUnits="userSpaceOnUse"><g fill="#e5f2e7"><circle cx="12" cy="28" r="1.6"/><circle cx="71" cy="9" r="1.2"/><circle cx="38" cy="64" r="2.3"/><circle cx="62" cy="52" r="1.1"/></g></pattern>
+<g id="star" fill="#fff2cb"><path d="M0-12 2-2 10 0 2 2 0 12-2 2-10 0-2-2Z"/></g>
+</defs>
+<rect width="520" height="520" fill="#102b43"/>
+<circle cx="337" cy="228" r="150" fill="#ffd382"/>
+<path fill="#7eb0b0" d="M0 264 82 279 150 242 187 272 223 255 320 302 467 270 520 298V520H0Z"/>
+<path fill="#397381" d="M0 303 71 284 155 316 180 292 215 316 262 307 337 341 410 286 466 300 520 275V520H0Z"/>
+<path fill="#1b4b60" d="M115 401v-88h43v-29h27v45h30v22h25v-20h41v13h53v-39h35v-34h47v139Z"/>
+<rect width="520" height="357" fill="url(#snow)"/>
+<g stroke="#132936" fill="none"><path d="M80 -22Q318 203 532 50M80 -12Q330 216 532 63" stroke="#7499a3" stroke-width="2"/><path d="M339 110v37" stroke-width="7"/></g>
+<g transform="translate(339 148) rotate(13)">
+<circle r="19" cy="7" fill="none" stroke="#9c2b1b" stroke-width="10"/>
+<circle r="24" cy="126" fill="#7f2f29"/>
+<path d="M-87 137V126C-55 104-69 65-52 38C-31 3 28 0 50 35C69 60 54 104 87 126V137Z" fill="#dc4829"/>
+<path d="M-44 84C-40 63-44 45-21 31" stroke="#ffac58" stroke-width="11" fill="none" stroke-linecap="round"/>
+<path d="M-58 109H59L65 117H-63ZM-87 133H87V141H-87Z" fill="#9e3023"/>
+<path d="M-66 116H65" stroke="#ffce71" stroke-width="5"/>
+<use href="#star" x="30" y="73"/>
+</g>
+<g fill="#d44028"><path d="M0 244H94V409H0Z"/><path d="M376 340H520V450H376Z"/></g>
+<path fill="#123047" d="M0 268 116 283V435H0ZM520 315 369 350V470H520Z"/>
+<path fill="#dfecdf" d="M0 251 129 274V288L0 268ZM348 346 520 305V322L348 360Z"/>
+<path fill="url(#windows)" d="M5 298H94V351H5ZM394 365H519V410H394Z"/>
+<path fill="#d04a2f" d="M0 356H133L154 386H0ZM356 395 520 387V410H343Z"/>
+<path fill="#f1db9b" d="M0 386H130V472H0ZM370 416H520V467H370Z"/>
+<path fill="url(#slats)" d="M0 386H130V472H0ZM370 416H520V467H370Z"/>
+<path d="M0 465 160 437 226 389 303 389 379 434 520 455V520H0Z" fill="#c5dfd6"/>
+<path d="M-20 497 228 389H302L501 484V532H-20Z" fill="#548492"/>
+<path d="M107 520 248 391H273L342 520Z" fill="#83adb0"/>
+<g stroke="#132d3e"><path d="M159 247V431M140 263H183M332 302V415M316 314H343" stroke-width="6"/><path d="M-10 176Q97 267 159 263Q260 327 332 314T530 223M-10 185Q97 280 159 271Q260 333 332 320T530 229" fill="none" stroke-width="2"/></g>
+<g fill="#fdd37e"><circle cx="161" cy="303" r="12"/><circle cx="333" cy="348" r="9"/></g>
+<g stroke="#163042" stroke-width="5"><path d="M148 292H174M322 339H344"/></g>
+<g fill="#d1442e"><rect x="192" y="387" width="30" height="36" rx="5"/><path d="M202 418h10v19h-10z"/></g>
+<path stroke="#fff2d1" stroke-width="4" d="M196 388h22M199 397h16M199 402h16M207 402v7"/>
+<g fill="#fdf4d6"><use href="#star" x="203" y="173"/><use href="#star" x="469" y="82"/><use href="#star" x="71" y="222"/><text x="38" y="50" font-family="monospace" font-size="13" letter-spacing="4">YUKIMICHO</text><text x="32" y="122" font-size="59" font-family="serif" font-weight="900">20時の</text><text x="32" y="187" font-size="51" font-family="serif" font-weight="900">呼び鈴</text></g>
+<g fill="#132c3b"><text x="28" y="496" font-family="monospace" font-size="13" font-weight="bold" letter-spacing="2">DECEMBER 24</text><text x="490" y="496" font-family="monospace" font-size="13" font-weight="bold" letter-spacing="2" text-anchor="end">20:00</text></g>
+</svg>
+<article class="player">
+<div class="tag">雪見町のサンタ　/　Original score</div>
+<h1>20時の呼び鈴</h1>
+<p>玄関で鳴る「ファ♯、レ」。その二音から、雪道を歩くサンタの曲を作りました。メロディーが途切れたところで、下の鈴を鳴らしてみてください。</p>
+<div class="meta"><span>ニ長調　128 BPM　32小節</span><span id="time">00:00 / 01:00</span></div>
+<div class="playback">
+<button id="play" aria-pressed="false" aria-label="再生"><svg viewBox="0 0 24 24"><path id="tri" d="M6 3L21 12 6 21Z"/><path id="square" d="M5 5h14v14H5z"/></svg></button>
+<div id="steps"></div>
+</div>
+<div class="detail"><span id="caption"></span><b id="chord"></b></div>
+<div class="mode">
+<div id="layers"><button data-state="charge" aria-pressed="true">通常</button><button data-state="rush" aria-pressed="false">ラッシュ</button><button data-state="menu" aria-pressed="false">玄関</button></div>
+<label>曲の音量<input id="gain" type="range" min="0" max="100"></label>
+</div>
+<div class="direct"><span role="status" id="audioStatus">再生ボタンで曲が始まります。</span><a id="directAudio" target="_blank" rel="noopener">MP3で聴く</a></div></article></section>
+<section class="samples">
+<div class="sectionTitle"><h2>街の音を鳴らす</h2><p>一音ずつでも、曲と一緒でも。ゲームと同じ効果音です。</p></div>
+<div id="pads"></div>
+</section>
+<section class="notes">
+<div><h3>呼びかけと返事</h3><p>最初の二音に「ミ、ラ、シ」が返事をします。星を拾うたびに同じ音階をのぼり、5件目の押印で、最初の二音が戻ります。</p></div>
+<div><h3>足取りに合わせた裏拍</h3><p>エレピは少し遅く、ギターは少し早く。16分音符を55.5対44.5で跳ねさせました。鈴を押す目印の四分音符は等間隔です。</p></div>
+<div><h3>曲は流れたまま</h3><p>ラッシュでは同じ拍に鈴と打楽器が加わります。玄関では高音と音量を抑え、呼び鈴や印鑑の音が聞こえる余白を作ります。</p></div>
+</section>
+<footer><span>12月24日　雪見町一丁目</span><a href="/" target="_blank" rel="noopener" id="game" hidden>ゲームを開く</a><span class="en">20:00 / JST</span></footer>
+</main>
+<script type="module" src="/app/studio-NDXO3DPE.js"></script>
+</body></html>
