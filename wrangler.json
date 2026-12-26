@@ -20,7 +20,7 @@
       "name": "API_LIMIT",
       "namespace_id": "7101",
       "simple": {
-        "limit": 180,
+        "limit": 80,
         "period": 60
       }
     },

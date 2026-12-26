@@ -139,10 +139,46 @@ function B(e) {
   return `UPDATE game_usage SET day=?1,used=${t}
     WHERE bucket=?2 AND day<=?1 AND ${t}<=?3`;
 }
-var ae = B("1"),
-  ce = B(`(SELECT 250 + CASE WHEN ?4 < ranked THEN 2*?4 ELSE 0 END
-    + ?5*ranked FROM board_size WHERE id=1)`),
+var boardCost = `(SELECT 250 + CASE WHEN ?4 < ranked THEN 2*?4 ELSE 0 END
+    + ?5*ranked FROM board_size WHERE id=1)`,
+  ae = B("1"),
+  ce = B(boardCost),
   k = new WeakMap();
+// 接続元は回線ごとにまとめる。IPv6 は1回線に /56 が割り当てられることが多い。
+function lineOf(e) {
+  if (!e || !e.includes(":")) return e || "local";
+  let [t, n] = new URL("https://[" + e + "]/").hostname.slice(1, -1).split("::"),
+    r = t ? t.split(":") : [],
+    i = n ? n.split(":") : [],
+    s = [...r, ...Array(Math.max(0, 8 - r.length - i.length)).fill("0"), ...i];
+  return s.slice(0, 3).join(":") + ":" + (parseInt(s[3], 16) >> 8).toString(16);
+}
+// 1回線が1日に使えるのは、全体の枠の1割まで。DB には接続元を残さず、
+// 日替わりの256区画ごとの合計だけを数える。
+function shareSql(e) {
+  let t = "(CASE WHEN day=?1 THEN used ELSE 0 END) + excluded.used";
+  return `INSERT INTO game_usage(bucket,day,used) SELECT ?2,?1,${e} WHERE 1
+    ON CONFLICT(bucket) DO UPDATE SET day=?1,used=${t} WHERE day<=?1 AND ${t}<=?3`;
+}
+var shareOne = shareSql("1"),
+  shareBoard = shareSql(boardCost);
+async function overShare(e, t, n, r, i, s) {
+  if (!s) return !1;
+  let p = t + "#" + s;
+  if (k.get(e)?.get(p) === n) return !0;
+  let o = [n, p, oe[t] / 10],
+    c = await (
+      r === void 0
+        ? e.prepare(shareOne).bind(...o)
+        : e.prepare(shareBoard).bind(...o, r, Number(i))
+    ).run();
+  if ((c.meta ?? c).changes === 1) return !1;
+  return (
+    (r === void 0 || (r === 0 && !i)) &&
+      (k.has(e) || k.set(e, new Map()), k.get(e).set(p, n)),
+    !0
+  );
+}
 function G(e, t) {
   let n = Math.ceil(((t + 1) * z - e) / 1e3);
   return h({ error: "daily-limit" }, 503, { "Retry-After": String(n) });
@@ -150,10 +186,11 @@ function G(e, t) {
 async function A(
   e,
   t,
-  { now: n = Date.now(), offset: r, ranked: i = !1 } = {},
+  { now: n = Date.now(), offset: r, ranked: i = !1, shard: o } = {},
 ) {
   let s = Math.floor(n / z);
-  if (k.get(e)?.get(t) === s) return G(n, s);
+  if (k.get(e)?.get(t) === s || (await overShare(e, t, s, r, i, o)))
+    return G(n, s);
   let p = [s, t, oe[t]],
     c = await (
       r === void 0
@@ -196,12 +233,13 @@ FROM players AS me WHERE id=? AND best_points IS NOT NULL`,
   le = `SELECT points,centis,finished,RANK() OVER (ORDER BY points DESC,centis) AS place
 FROM shifts WHERE player=? AND finished IS NOT NULL
 ORDER BY points DESC,centis,finished,ticket LIMIT 10`;
-async function C(e, t, n = 1) {
+async function C(e, t, n = 1, shard) {
   if (!Number.isSafeInteger(n) || n < 1 || n > 1e6) return a("page");
   let r = (n - 1) * w,
     i = await A(e, t ? "player_board" : "public_board", {
       offset: r,
       ranked: !!t,
+      shard,
     });
   if (i) return i;
   let s = [
@@ -363,8 +401,8 @@ async function Q(e, t) {
     h({ ticket: r }, 201)
   );
 }
-async function q(e, t, n, r, i = !1) {
-  let s = () => (r ? (i ? h({ saved: !0 }) : C(e, t)) : h({ step: o }));
+async function q(e, t, n, r, i = !1, shard) {
+  let s = () => (r ? (i ? h({ saved: !0 }) : C(e, t, 1, shard)) : h({ step: o }));
   if (!T(n, ["ticket", "step", "centis", "job"])) return a("invalid-progress");
   let { ticket: p, step: o, centis: c, job: f } = n;
   if (
@@ -512,8 +550,9 @@ async function te(e, t) {
       d = await L(
         Math.floor(c / 864e5) +
           "|" +
-          (e.headers.get("CF-Connecting-IP") || "local"),
-      );
+          lineOf(e.headers.get("CF-Connecting-IP")),
+      ),
+      shard = d.slice(0, 2);
     if (!(await I(t.API_LIMIT, d))) return a("rate-limit", 429);
     if (
       s &&
@@ -548,7 +587,7 @@ async function te(e, t) {
       if (r === "profile") {
         if (!u) return h({ profile: null }, 200, E ? O("") : {});
         let g =
-          c - u.last_seen >= 864e5 && !(await A(i, "refresh", { now: c }));
+          c - u.last_seen >= 864e5 && !(await A(i, "refresh", { now: c, shard }));
         g &&
           (await i
             .prepare("UPDATE players SET last_seen=? WHERE id=?")
@@ -557,7 +596,7 @@ async function te(e, t) {
         let R = g ? m : null;
         return h({ profile: x(u) }, 200, R ? O(R) : {});
       }
-      return await C(i, u?.best_points != null ? u.id : 0, Number(p));
+      return await C(i, u?.best_points != null ? u.id : 0, Number(p), shard);
     }
     if (r === "profile" || r === "rename") {
       if (!T(l, ["nickname"])) return a("name");
@@ -565,7 +604,7 @@ async function te(e, t) {
       if (!g) return a("name");
       if (r === "profile") {
         if (u) return a("already-registered", 409);
-        let y = await A(i, "register", { now: c });
+        let y = await A(i, "register", { now: c, shard });
         return (
           y ||
           (await i
@@ -579,7 +618,7 @@ async function te(e, t) {
       }
       if (!u) return a("register-first", 401);
       if (g === u.nickname) return h({ profile: x(u) });
-      let R = await A(i, "rename", { now: c });
+      let R = await A(i, "rename", { now: c, shard });
       if (R) return R;
       let N = await i
         .prepare(
@@ -601,7 +640,7 @@ async function te(e, t) {
         : (await I(t.PLAY_LIMIT, E))
           ? r === "start"
             ? T(l, [])
-              ? (await A(i, "start", { now: c })) || (await Q(i, u.id))
+              ? (await A(i, "start", { now: c, shard })) || (await Q(i, u.id))
               : a("payload")
             : await q(
                 i,
@@ -609,6 +648,7 @@ async function te(e, t) {
                 l,
                 r === "finish",
                 e.headers.get("Prefer") === "return=minimal",
+                shard,
               )
           : a("rate-limit", 429)
       : a("register-first", 401);
